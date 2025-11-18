@@ -3,148 +3,188 @@
 //Words will be separated by spaces. 
 //There can be punctuation in a word, we will only add/keep punctuation at the end of a string if it is at the end of a string.
 //    for examples: Hello.==> Ellohay.    Good-bye! ==> Ood-byegay!    so... ==> osay...
-import java.io.IOException;
-import java.util.Scanner;
-import java.net.URL;
 
-public class Book
+
+import java.util.Scanner;
+import java.io.IOException;
+import java.net.URL;
+import java.io.PrintWriter;
+
+public class Book 
 {
   private String book;
+  int wordCount = 0;
 
   public Book(String url)
   {
     readBook(url);
   }
 
-  private void readBook(String link)
+  private void readBook (String link)
   {
-    try
+    try 
     {
       URL url = new URL(link);
-      Scanner s = new Scanner(url.openStream());
-
-      while(s.hasNext())
+      Scanner s = new Scanner (url.openStream());
+      boolean start = false;
+      PrintWriter writer = new PrintWriter("MDtl.txt", "UTF-8");
+      while(s.hasNextLine())
       {
         String text = s.nextLine();
-        System.out.println(text);
-        book += text;
+        if (!start)
+        {
+          if (text.contains("***"))
+          {
+            start = true;
+          }
+          continue;
+        }
+        if (text.contains("***"))
+        {
+          break;
+        }
+        String translated = translateSentence(text);
+        System.out.println(translated);
+        writer.println(translated);
+        book += text + " ";
       }
+      s.close();
+      writer.close();
+      System.out.println("The total word count is: " + wordCount);
     }
-    catch(IOException ex)
+    catch(IOException ex) 
     {
       ex.printStackTrace();
     }
   }
-  public String pigLatin(String word)
-  {
-    String newWord= "";
-    String digits = "0123456789";
-    String vowels = "aeiouy";
-    String punc = ".?!@";
 
-    String lastChar = word.substring(word.length() - 1, word.length());
-    String punctuation = "";
-    if (punc.indexOf(lastChar) >=0)
-    {
-      punctuation = lastChar;
-      word = word.substring(0, word.length() - 1);
-    }
-    //word length zero
-    if (word.length()==0) 
+  public String pigLatin(String word) 
+  {
+    if (word.length() == 0)
     {
       return word;
     }
-    //digits
-    else if (digits.indexOf(word.substring(0,1))>=0) 
-    {
-      return word;
-    }
-    //vowels
-    else if (vowels.indexOf(word.substring(0,1))>=0) 
-    {
-      return word + "yay";
-    }
-
-    else if (word.length()==1) 
-    {
-      return word + "ay";
-    }
-for(int i = 0; i< word.length(); i++)
-{
-  if (vowels.indexOf(word.substring(i,i+1)) >= 0) 
-  {
-    String left = word.substring(0,i);
-    String right  = word.substring(i);
-
-    return right + left + "ay";
-  }
-}
-
-    return newWord;
+      boolean firstUpper = Character.isUpperCase(word.charAt(0));
+      boolean lastUpper = Character.isUpperCase(word.charAt(word.length()-1));
+      String lower = word.toLowerCase();
+      String result = "";
+      if (lower.startsWith("a") || lower.startsWith("e") || lower.startsWith("i") || lower.startsWith("o") || lower.startsWith("u") || lower.startsWith("y"))
+      {
+        return word+"yay";  
+      }
+      else if (lower.length() == 1)
+      {
+        return word+"ay";
+      }
+      else if (lower.contains("a") || lower.contains("e") || lower.contains("i") || lower.contains("o") || lower.contains("u") || lower.contains("y"))
+      {
+        char vowel[] = {'a', 'e', 'i', 'o', 'u', 'y'};
+        int vowelIndex = 0;
+        int smallest=100;
+        for (int i=0; i<vowel.length; i++)
+        {
+          vowelIndex = lower.indexOf(vowel[i]);
+          if (vowelIndex != -1 && smallest > vowelIndex)
+          {
+            smallest = vowelIndex;
+          }
+        }
+        result = lower.substring(smallest) + lower.substring(0, smallest) + "ay";
+        if (firstUpper) //Restores capitalization of first word (Only needed for the first vowel case.)
+        {
+          result = Character.toUpperCase(result.charAt(0)) + result.substring(1);
+        }
+        if ((firstUpper==true && lastUpper==true)) // If the first and last character of the word is capitalized, assume all caps and proceed. 
+        {
+          result = (word.substring(smallest)).toUpperCase() + (word.substring(0, smallest)).toUpperCase() + "ay";
+        }
+      }
+      else //Number case
+      {
+        return word;
+      }
+      return result; 
   }
   
   public int endPunctuation(String word)  //return the index of where the punctuation is at the end of a String. If it is all punctuation return 0, if there is no punctuation return -1
   {
-
+    if (word == null || word.isEmpty())
+    {
+      return -1;
+    }
+    String punct = ".?!;:,";
+    int i = word.length()-1;
+    while (i>=0 && punct.indexOf(word.charAt(i)) != -1)
+    {
+      i--;
+    }
+    if (i < word.length()-1)
+    {
+      return i+1;
+    }
     return -1;
   }
-public String translateWord(String word)    //to share with class
+
+  public String translateWord(String word)    
   {
- int endIndex = word.length() -1;
-
-    while (endIndex >= 0 && !Character.isLetterOrDigit(word.charAt(endIndex))) {
-
-      endIndex--;
-      
-    }
-    String punctuation = "";
-    if(endIndex < word.length() -1){
-      punctuation = word.substring(endIndex + 1);
-      word = word.substring(0, endIndex + 1);
-    }
-   
-    boolean isCaps = Character.isUpperCase(word.charAt(0));
-
-    word = word.toLowerCase();
-
-    String vowels = "aeiou";
-    int vowelIndex = -1;
-    for(int i = 0; i <word.length(); i++)
+    if (word.length() == 0)
     {
-      if(vowels.indexOf(word.charAt(i)) != -1){
-
-        vowelIndex = i;
-        break;
-
-      }
+      return word;
     }
-    String newWord;
-    if(vowelIndex == 0){
-      newWord = word + "yay";
+    String leadingQuote = "";
+    String endingQuote = "";
+    while (word.length() != 0 && !Character.isLetterOrDigit(word.charAt(0))) //Leading quotes
+    {
+      leadingQuote += word.charAt(0);
+      word = word.substring(1);
     }
-    else if (vowelIndex > 0 ){
-      newWord = word.substring(vowelIndex) + word.substring(0 , vowelIndex) + "ay";
+    while (word.length() != 0 && !Character.isLetterOrDigit(word.charAt(word.length()-1))) //Ending quotes
+    {
+      endingQuote = word.charAt(word.length()-1) + endingQuote;
+      word = word.substring(0, word.length()-1);
     }
-    else{
-      newWord = word + "ay";
+    if (word.length() == 0)
+    {
+      return leadingQuote + endingQuote;
     }
-    if (isCaps){
-      newWord = Character.toUpperCase(newWord.charAt(0)) + newWord.substring(1);
+    boolean firstUpper = Character.isUpperCase(word.charAt(0));
+    String result = pigLatin(word.toLowerCase());
+    if (firstUpper)
+    {
+      result = Character.toUpperCase(result.charAt(0)) + result.substring(1);
     }
-    
-      
-      //word.substring(1) + word.charAt(0) + "ay";
-      return newWord + punctuation;
-    }
-
-
-  
-
-  public String translateSentence(String sentence)
-  {
-    String retSentence = "";
-
-
-    return retSentence;
+      wordCount++;
+      return leadingQuote + result + endingQuote;
   }
-}  
+
+    public String translateSentence(String sentence)
+    {
+      String finalSentence = ""; 
+      String oneWord; 
+      int space;
+      while (sentence.length() > 0)
+      {
+        space = sentence.indexOf(" ");
+        if (space != -1)
+        {
+          oneWord = sentence.substring (0, space);
+          sentence = sentence.substring(space+1);
+        }
+        else 
+        {
+          oneWord = sentence;
+          sentence = "";
+        }
+        finalSentence += translateWord(oneWord);
+        if (!sentence.isEmpty())
+        {
+          finalSentence += " ";
+        }
+      }
+      return finalSentence;
+    }
+  }
+
+
+
+
